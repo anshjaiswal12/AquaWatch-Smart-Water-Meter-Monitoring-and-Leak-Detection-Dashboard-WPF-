@@ -1,0 +1,7 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Vector icons as path geometry. No image files, so there are no external dependencies. -->
+    <PathGeometry x:Key="Icon.TrendUp" Figures="M0,10 L5,4 L8,7 L14,0 M10,0 L14,0 L14,4"/>
+    <PathGeometry x:Key="Icon.TrendDown" Figures="M0,0 L5,6 L8,3 L14,10 M10,10 L14,10 L14,6"/>
+    <PathGeometry x:Key="Icon.Drop" Figures="M7,0 C7,0 2,6 2,9.5 A5,5 0 0 0 12,9.5 C12,6 7,0 7,0 Z"/>
+</ResourceDictionary>

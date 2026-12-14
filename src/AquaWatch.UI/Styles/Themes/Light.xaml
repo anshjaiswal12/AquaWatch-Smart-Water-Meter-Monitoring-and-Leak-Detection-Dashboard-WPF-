@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Light theme. Text on each surface passes WCAG AA contrast (4.5:1 or better). -->
+    <Color x:Key="Color.Surface">#FFF7FAFC</Color>
+    <Color x:Key="Color.SurfaceAlt">#FFEAF2F8</Color>
+    <Color x:Key="Color.Text">#FF0F1B2D</Color>
+    <Color x:Key="Color.TextMuted">#FF4A5A6E</Color>
+    <Color x:Key="Color.Border">#FFC9D6E2</Color>
+    <Color x:Key="Color.Selection">#FFD5F0F3</Color>
+    <Color x:Key="Color.Success">#FF2E7D32</Color>
+    <Color x:Key="Color.Warning">#FF8A5300</Color>
+    <Color x:Key="Color.Danger">#FFC62828</Color>
+    <Color x:Key="Color.Severity.Low">#FF0E7C86</Color>
+    <Color x:Key="Color.Severity.Medium">#FF8A5300</Color>
+    <Color x:Key="Color.Severity.High">#FFB23C00</Color>
+    <Color x:Key="Color.Severity.Critical">#FFC62828</Color>
+</ResourceDictionary>

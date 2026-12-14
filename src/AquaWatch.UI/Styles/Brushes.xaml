@@ -1,0 +1,29 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Brushes reference colors with DynamicResource, so a theme swap updates every brush. Views use these keys, never raw colors. -->
+    <SolidColorBrush x:Key="Brush.Surface" Color="{DynamicResource Color.Surface}"/>
+    <SolidColorBrush x:Key="Brush.SurfaceAlt" Color="{DynamicResource Color.SurfaceAlt}"/>
+    <SolidColorBrush x:Key="Brush.Text" Color="{DynamicResource Color.Text}"/>
+    <SolidColorBrush x:Key="Brush.TextMuted" Color="{DynamicResource Color.TextMuted}"/>
+    <SolidColorBrush x:Key="Brush.Border" Color="{DynamicResource Color.Border}"/>
+    <SolidColorBrush x:Key="Brush.Selection" Color="{DynamicResource Color.Selection}"/>
+    <SolidColorBrush x:Key="Brush.Primary" Color="{StaticResource Color.Brand.Teal}"/>
+    <SolidColorBrush x:Key="Brush.PrimaryText" Color="{StaticResource Color.White}"/>
+    <SolidColorBrush x:Key="Brush.Accent" Color="{StaticResource Color.Brand.Aqua}"/>
+    <SolidColorBrush x:Key="Brush.Heading" Color="{StaticResource Color.Brand.Deep}"/>
+    <SolidColorBrush x:Key="Brush.Success" Color="{DynamicResource Color.Success}"/>
+    <SolidColorBrush x:Key="Brush.Warning" Color="{DynamicResource Color.Warning}"/>
+    <SolidColorBrush x:Key="Brush.Danger" Color="{DynamicResource Color.Danger}"/>
+
+    <!-- Meter status badges (used by MeterStatusToBrushConverter). -->
+    <SolidColorBrush x:Key="MeterStatusActiveBrush" Color="{DynamicResource Color.Success}"/>
+    <SolidColorBrush x:Key="MeterStatusInactiveBrush" Color="{DynamicResource Color.TextMuted}"/>
+    <SolidColorBrush x:Key="MeterStatusFaultyBrush" Color="{DynamicResource Color.Danger}"/>
+    <SolidColorBrush x:Key="MeterStatusUnderMaintenanceBrush" Color="{DynamicResource Color.Warning}"/>
+
+    <!-- Severity badges (used by SeverityBadge and SeverityToBrushConverter). -->
+    <SolidColorBrush x:Key="SeverityLowBrush" Color="{DynamicResource Color.Severity.Low}"/>
+    <SolidColorBrush x:Key="SeverityMediumBrush" Color="{DynamicResource Color.Severity.Medium}"/>
+    <SolidColorBrush x:Key="SeverityHighBrush" Color="{DynamicResource Color.Severity.High}"/>
+    <SolidColorBrush x:Key="SeverityCriticalBrush" Color="{DynamicResource Color.Severity.Critical}"/>
+</ResourceDictionary>

@@ -1,0 +1,12 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Spacing scale: use these instead of ad-hoc margins. -->
+    <Thickness x:Key="Spacing.S">6</Thickness>
+    <Thickness x:Key="Spacing.M">12</Thickness>
+    <Thickness x:Key="Spacing.L">20</Thickness>
+
+    <!-- One corner radius per component kind. -->
+    <CornerRadius x:Key="Radius.Control">6</CornerRadius>
+    <CornerRadius x:Key="Radius.Card">10</CornerRadius>
+    <CornerRadius x:Key="Radius.Badge">10</CornerRadius>
+</ResourceDictionary>
