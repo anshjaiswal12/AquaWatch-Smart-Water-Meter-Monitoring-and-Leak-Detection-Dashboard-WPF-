@@ -1,5 +1,6 @@
 using System.IO;
 using AquaWatch.Core.Anomaly;
+using AquaWatch.Core.Feed;
 using AquaWatch.Core.Options;
 using AquaWatch.Core.Repositories;
 using AquaWatch.Core.Services;
@@ -11,6 +12,8 @@ using AquaWatch.UI.ViewModels;
 using AquaWatch.UI.Views;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 
 namespace AquaWatch.UI.Composition;
@@ -43,6 +46,24 @@ public static class UiServiceCollectionExtensions
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IDialogService, WpfDialogService>();
         services.AddSingleton<IMeterEditorService, WpfMeterEditorService>();
+
+        // Feed sync: typed HTTP client with standard resilience (retries on 5xx and timeouts). The API key is added as a header from config.
+        services.AddSingleton<IFeedStatusMonitor, FeedStatusMonitor>();
+        services.AddHttpClient<IMeterFeedClient, MeterFeedClient>((sp, client) =>
+            {
+                var feed = sp.GetRequiredService<IOptions<MeterFeedOptions>>().Value;
+                client.BaseAddress = new Uri(feed.BaseUrl, UriKind.Absolute);
+                client.Timeout = TimeSpan.FromSeconds(10);
+                if (!string.IsNullOrWhiteSpace(feed.ApiKey))
+                {
+                    client.DefaultRequestHeaders.Add(feed.ApiKeyHeaderName, feed.ApiKey);
+                }
+            })
+            .AddStandardResilienceHandler();
+
+        // Transient, so each sync pass gets a fresh scope (see ReadingIngestionWorker).
+        services.AddTransient<IReadingIngestionService, ReadingIngestionService>();
+        services.AddHostedService<ReadingIngestionWorker>();
         services.AddSingleton<IThemeSettingsStore>(_ => new ThemeSettingsStore(
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AquaWatch", "settings.json")));
         services.AddSingleton<IThemeService, ThemeService>();
