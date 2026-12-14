@@ -1,3 +1,4 @@
+using System.IO;
 using AquaWatch.Core.Anomaly;
 using AquaWatch.Core.Options;
 using AquaWatch.Core.Repositories;
@@ -41,6 +42,9 @@ public static class UiServiceCollectionExtensions
 
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IDialogService, WpfDialogService>();
+        services.AddSingleton<IThemeSettingsStore>(_ => new ThemeSettingsStore(
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AquaWatch", "settings.json")));
+        services.AddSingleton<IThemeService, ThemeService>();
         services.AddSingleton<DatabaseInitializer>();
 
         services.AddSingleton<IViewModelFactory, ViewModelFactory>();

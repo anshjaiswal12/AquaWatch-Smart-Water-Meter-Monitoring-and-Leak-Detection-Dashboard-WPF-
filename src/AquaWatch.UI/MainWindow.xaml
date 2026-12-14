@@ -2,7 +2,29 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:core="clr-namespace:AquaWatch.Core.Enums;assembly=AquaWatch.Core"
+        xmlns:conv="clr-namespace:AquaWatch.UI.Converters"
         Title="AquaWatch" Height="720" Width="1200" MinHeight="480" MinWidth="800">
+    <Window.Resources>
+        <conv:AppViewEqualsConverter x:Key="AppViewEquals"/>
+
+        <!-- The selected nav button gets an accent bar and highlight. It compares the view model's SelectedView with the button's Tag. -->
+        <Style x:Key="NavItemStyle" TargetType="Button" BasedOn="{StaticResource NavButtonStyle}">
+            <Style.Triggers>
+                <DataTrigger Value="True">
+                    <DataTrigger.Binding>
+                        <MultiBinding Converter="{StaticResource AppViewEquals}">
+                            <Binding Path="SelectedView"/>
+                            <Binding Path="Tag" RelativeSource="{RelativeSource Self}"/>
+                        </MultiBinding>
+                    </DataTrigger.Binding>
+                    <Setter Property="BorderBrush" Value="{DynamicResource Brush.Primary}"/>
+                    <Setter Property="Background" Value="{DynamicResource Brush.Selection}"/>
+                    <Setter Property="FontWeight" Value="SemiBold"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -10,8 +32,8 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <Border Grid.Row="0" Padding="16,12" BorderThickness="0,0,0,1" BorderBrush="LightGray">
-            <TextBlock Text="AquaWatch: Smart Water Meter Monitoring" FontSize="20" FontWeight="SemiBold"/>
+        <Border Grid.Row="0" Padding="16,12" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Brush.Border}">
+            <TextBlock Text="AquaWatch: Smart Water Meter Monitoring" FontSize="{StaticResource Font.Size.Title}" FontWeight="SemiBold"/>
         </Border>
 
         <Grid Grid.Row="1">
@@ -20,12 +42,15 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <StackPanel Grid.Column="0" Margin="8">
-                <Button Content="Dashboard" Command="{Binding NavigateCommand}" CommandParameter="{x:Static core:AppView.Dashboard}" Margin="0,0,0,6" Padding="10,6"/>
-                <Button Content="Meters" Command="{Binding NavigateCommand}" CommandParameter="{x:Static core:AppView.Meters}" Margin="0,0,0,6" Padding="10,6"/>
-                <Button Content="Alerts" Command="{Binding NavigateCommand}" CommandParameter="{x:Static core:AppView.Alerts}" Margin="0,0,0,6" Padding="10,6"/>
-                <Button Content="Reports" Command="{Binding NavigateCommand}" CommandParameter="{x:Static core:AppView.Reports}" Margin="0,0,0,6" Padding="10,6"/>
-            </StackPanel>
+            <DockPanel Grid.Column="0" Margin="8">
+                <Button DockPanel.Dock="Bottom" Content="{Binding ThemeButtonText}" Command="{Binding ToggleThemeCommand}" Margin="0,6,0,0"/>
+                <StackPanel>
+                    <Button Content="Dashboard" Tag="{x:Static core:AppView.Dashboard}" Style="{StaticResource NavItemStyle}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static core:AppView.Dashboard}"/>
+                    <Button Content="Meters" Tag="{x:Static core:AppView.Meters}" Style="{StaticResource NavItemStyle}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static core:AppView.Meters}"/>
+                    <Button Content="Alerts" Tag="{x:Static core:AppView.Alerts}" Style="{StaticResource NavItemStyle}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static core:AppView.Alerts}"/>
+                    <Button Content="Reports" Tag="{x:Static core:AppView.Reports}" Style="{StaticResource NavItemStyle}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static core:AppView.Reports}"/>
+                </StackPanel>
+            </DockPanel>
 
             <ContentControl Grid.Column="1" Content="{Binding CurrentViewModel}" Margin="8"/>
         </Grid>

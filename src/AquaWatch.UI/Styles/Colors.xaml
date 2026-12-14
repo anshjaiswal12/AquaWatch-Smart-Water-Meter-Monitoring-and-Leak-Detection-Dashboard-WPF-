@@ -1,0 +1,8 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Brand palette. These hues are the same in both themes. Theme-specific colors are in Themes/Light.xaml and Themes/Dark.xaml. -->
+    <Color x:Key="Color.Brand.Deep">#FF0B3C5D</Color>
+    <Color x:Key="Color.Brand.Teal">#FF0E7C86</Color>
+    <Color x:Key="Color.Brand.Aqua">#FF38B6C9</Color>
+    <Color x:Key="Color.White">#FFFFFFFF</Color>
+</ResourceDictionary>
