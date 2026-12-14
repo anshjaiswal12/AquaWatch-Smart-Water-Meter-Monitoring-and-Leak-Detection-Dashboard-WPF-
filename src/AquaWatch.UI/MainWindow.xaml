@@ -6,6 +6,7 @@
         Title="AquaWatch" Height="720" Width="1200" MinHeight="480" MinWidth="800">
     <Window.Resources>
         <conv:AppViewEqualsConverter x:Key="AppViewEquals"/>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVisibility"/>
 
         <!-- The selected nav button gets an accent bar and highlight. It compares the view model's SelectedView with the button's Tag. -->
         <Style x:Key="NavItemStyle" TargetType="Button" BasedOn="{StaticResource NavButtonStyle}">
@@ -47,12 +48,25 @@
                 <StackPanel>
                     <Button Content="Dashboard" Tag="{x:Static core:AppView.Dashboard}" Style="{StaticResource NavItemStyle}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static core:AppView.Dashboard}"/>
                     <Button Content="Meters" Tag="{x:Static core:AppView.Meters}" Style="{StaticResource NavItemStyle}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static core:AppView.Meters}"/>
-                    <Button Content="Alerts" Tag="{x:Static core:AppView.Alerts}" Style="{StaticResource NavItemStyle}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static core:AppView.Alerts}"/>
+                    <Button Content="{Binding AlertsNavLabel}" Tag="{x:Static core:AppView.Alerts}" Style="{StaticResource NavItemStyle}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static core:AppView.Alerts}"/>
                     <Button Content="Reports" Tag="{x:Static core:AppView.Reports}" Style="{StaticResource NavItemStyle}" Command="{Binding NavigateCommand}" CommandParameter="{x:Static core:AppView.Reports}"/>
                 </StackPanel>
             </DockPanel>
 
-            <ContentControl Grid.Column="1" Content="{Binding CurrentViewModel}" Margin="8"/>
+            <Grid Grid.Column="1">
+                <ContentControl Content="{Binding CurrentViewModel}" Margin="8"/>
+
+                <!-- Toast: a new alert, shown for a few seconds in the top-right corner. -->
+                <Border Panel.ZIndex="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="16"
+                        MaxWidth="420" Padding="12,10" CornerRadius="{StaticResource Radius.Card}"
+                        Background="{DynamicResource Brush.SurfaceAlt}" BorderBrush="{DynamicResource Brush.Primary}" BorderThickness="2"
+                        Visibility="{Binding IsToastVisible, Converter={StaticResource BoolToVisibility}}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding ToastText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                        <Button Content="Dismiss" Command="{Binding DismissToastCommand}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
         </Grid>
 
         <StatusBar Grid.Row="2">

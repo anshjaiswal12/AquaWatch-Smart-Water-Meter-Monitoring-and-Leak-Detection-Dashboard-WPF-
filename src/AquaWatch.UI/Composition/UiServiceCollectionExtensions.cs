@@ -49,6 +49,9 @@ public static class UiServiceCollectionExtensions
 
         // Feed sync: typed HTTP client with standard resilience (retries on 5xx and timeouts). The API key is added as a header from config.
         services.AddSingleton<IFeedStatusMonitor, FeedStatusMonitor>();
+        services.AddSingleton<IUiThread, WpfUiThread>();
+        services.AddSingleton<IAlertNotifier, AlertNotifier>();
+        services.AddSingleton<IMeterSelection, MeterSelection>();
         services.AddHttpClient<IMeterFeedClient, MeterFeedClient>((sp, client) =>
             {
                 var feed = sp.GetRequiredService<IOptions<MeterFeedOptions>>().Value;
