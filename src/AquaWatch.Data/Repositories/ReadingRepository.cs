@@ -89,4 +89,19 @@ public sealed class ReadingRepository(IDbContextFactory<AquaWatchDbContext> cont
             .ThenBy(p => p.ZoneName)
             .ToList();
     }
+
+    /// <inheritdoc />
+    public async Task<UsageSummaryDto> GetSummaryAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default)
+    {
+        await using var db = await ContextFactory.CreateDbContextAsync(cancellationToken);
+        var inRange = db.Readings.AsNoTracking()
+            .Where(r => r.TimestampUtc >= fromUtc && r.TimestampUtc < toUtc);
+
+        // Three simple aggregates, each translated to one SQL statement. Nothing is loaded into memory.
+        var total = await inRange.SumAsync(r => r.VolumeLitres, cancellationToken);
+        var readingCount = await inRange.CountAsync(cancellationToken);
+        var meterCount = await inRange.Select(r => r.MeterId).Distinct().CountAsync(cancellationToken);
+
+        return new UsageSummaryDto(fromUtc, toUtc, total, meterCount, readingCount);
+    }
 }
