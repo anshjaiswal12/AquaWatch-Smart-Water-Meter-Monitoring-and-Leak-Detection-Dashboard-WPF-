@@ -25,12 +25,12 @@ public static class DataServiceCollectionExtensions
     /// <param name="configureProvider">Chooses the EF Core database provider.</param>
     public static IServiceCollection AddDataLayer(this IServiceCollection services, Action<DbContextOptionsBuilder> configureProvider)
     {
-        // The factory is a singleton. Each repository is scoped, but holds no context of its own, so it is safe in a WPF root scope.
+        // Repositories are stateless (they only hold the singleton factory), so singletons are safe here and avoid captive-dependency errors.
         services.AddDbContextFactory<AquaWatchDbContext>(configureProvider);
-        services.AddScoped<IZoneRepository, ZoneRepository>();
-        services.AddScoped<IMeterRepository, MeterRepository>();
-        services.AddScoped<IReadingRepository, ReadingRepository>();
-        services.AddScoped<IAlertRepository, AlertRepository>();
+        services.AddSingleton<IZoneRepository, ZoneRepository>();
+        services.AddSingleton<IMeterRepository, MeterRepository>();
+        services.AddSingleton<IReadingRepository, ReadingRepository>();
+        services.AddSingleton<IAlertRepository, AlertRepository>();
         return services;
     }
 }
