@@ -33,6 +33,10 @@ public partial class App : Application
             _host = BuildHost();
             await _host.StartAsync();
 
+            // Restore the saved theme before any window is shown, so the first frame already uses it.
+            _host.Services.GetRequiredService<Services.IThemeService>().Apply(
+                _host.Services.GetRequiredService<Services.IThemeService>().Current);
+
             var initializer = _host.Services.GetRequiredService<Services.DatabaseInitializer>();
             if (!await initializer.InitializeAsync())
             {
