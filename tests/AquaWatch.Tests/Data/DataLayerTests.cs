@@ -153,3 +153,62 @@ public sealed class DataLayerTests : IDisposable
 
     public void Dispose() => _db.Dispose();
 }
+
+public sealed class MeterWriteTests : IDisposable
+{
+    private readonly SqliteDataFixture _db = new();
+
+    public void Dispose() => _db.Dispose();
+
+    [Fact]
+    public async Task UpdateMeter_PersistsStatusChange()
+    {
+        var meter = await _db.Meters.GetByIdAsync(1);
+        Assert.NotNull(meter);
+
+        meter!.Zone = null;
+        meter.Status = MeterStatus.UnderMaintenance;
+        await _db.Meters.UpdateAsync(meter);
+
+        var reloaded = await _db.Meters.GetByIdAsync(1);
+        Assert.Equal(MeterStatus.UnderMaintenance, reloaded!.Status);
+    }
+
+    [Fact]
+    public async Task UpdateMeter_ToAnotherMetersSerial_ThrowsDbUpdateException()
+    {
+        var meter = await _db.Meters.GetByIdAsync(2);
+        meter!.Zone = null;
+        meter.SerialNumber = "AQ-1001";
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => _db.Meters.UpdateAsync(meter));
+    }
+
+    [Fact]
+    public async Task SerialNumberExists_ExcludesTheMeterBeingEdited()
+    {
+        Assert.True(await _db.Meters.SerialNumberExistsAsync("AQ-1001", excludingMeterId: null));
+        Assert.False(await _db.Meters.SerialNumberExistsAsync("AQ-1001", excludingMeterId: 1));
+        Assert.False(await _db.Meters.SerialNumberExistsAsync("AQ-9999", excludingMeterId: null));
+    }
+
+    [Fact]
+    public async Task AddMeter_ThenFindItBySerial()
+    {
+        var zone = (await _db.Zones.GetAllAsync()).First();
+        await _db.Meters.AddAsync(new Meter
+        {
+            SerialNumber = "AQ-2000",
+            CustomerName = "New Customer",
+            Address = "1 Test Street",
+            ZoneId = zone.Id,
+            InstalledOn = new DateOnly(2026, 2, 1),
+        });
+
+        var added = await _db.Meters.GetBySerialNumberAsync("AQ-2000");
+
+        Assert.NotNull(added);
+        Assert.Equal(MeterStatus.Active, added!.Status);
+        Assert.True(added.Id > 0);
+    }
+}
