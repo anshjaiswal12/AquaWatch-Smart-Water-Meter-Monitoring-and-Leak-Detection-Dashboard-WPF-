@@ -6,4 +6,7 @@
   <ItemGroup>
     <ProjectReference Include="..\AquaWatch.Core\AquaWatch.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="8.0.0" />
+  </ItemGroup>
 </Project>

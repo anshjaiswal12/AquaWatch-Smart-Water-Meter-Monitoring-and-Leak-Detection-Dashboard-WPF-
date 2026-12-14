@@ -1,0 +1,17 @@
+### Liveness (no API key)
+GET http://localhost:5080/api/health
+
+### Fleet without key -> 401
+GET http://localhost:5080/api/meters
+
+### Fleet with key
+GET http://localhost:5080/api/meters
+X-Api-Key: local-demo-key
+
+### Newest reading of each meter
+GET http://localhost:5080/api/readings/latest
+X-Api-Key: local-demo-key
+
+### Readings since a UTC time
+GET http://localhost:5080/api/readings?sinceUtc=2026-01-10T23:00:00Z
+X-Api-Key: local-demo-key
