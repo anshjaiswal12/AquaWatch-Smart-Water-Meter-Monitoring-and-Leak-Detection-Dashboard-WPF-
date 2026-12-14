@@ -23,7 +23,8 @@ public sealed class MainViewModelTests
             new Mock<IMeterRepository>().Object,
             new Mock<IZoneRepository>().Object,
             new Mock<IDialogService>().Object,
-            new Mock<IMeterEditorService>().Object);
+            new Mock<IMeterEditorService>().Object,
+            new Mock<IMeterSelection>().Object);
         var factory = new Mock<IViewModelFactory>();
         factory.Setup(f => f.Create(AppView.Dashboard)).Returns(dashboard);
         factory.Setup(f => f.Create(AppView.Meters)).Returns(meters);
@@ -35,7 +36,7 @@ public sealed class MainViewModelTests
     {
         var (factory, dashboard, _) = Factory();
 
-        var viewModel = new MainViewModel(new NavigationService(), factory.Object, new Mock<IThemeService>().Object, new Mock<IFeedStatusMonitor>().Object);
+        var viewModel = new MainViewModel(new NavigationService(), factory.Object, new Mock<IThemeService>().Object, new Mock<IFeedStatusMonitor>().Object, new Mock<IAlertNotifier>().Object);
 
         Assert.Same(dashboard, viewModel.CurrentViewModel);
     }
@@ -44,7 +45,7 @@ public sealed class MainViewModelTests
     public void NavigateCommand_ShowsTheRequestedScreen()
     {
         var (factory, _, meters) = Factory();
-        var viewModel = new MainViewModel(new NavigationService(), factory.Object, new Mock<IThemeService>().Object, new Mock<IFeedStatusMonitor>().Object);
+        var viewModel = new MainViewModel(new NavigationService(), factory.Object, new Mock<IThemeService>().Object, new Mock<IFeedStatusMonitor>().Object, new Mock<IAlertNotifier>().Object);
 
         viewModel.NavigateCommand.Execute(AppView.Meters);
 
@@ -70,7 +71,7 @@ public sealed class MainViewModelTests
     public void LastSyncText_BeforeAnySync_SaysNever()
     {
         var (factory, _, _) = Factory();
-        var viewModel = new MainViewModel(new NavigationService(), factory.Object, new Mock<IThemeService>().Object, new Mock<IFeedStatusMonitor>().Object);
+        var viewModel = new MainViewModel(new NavigationService(), factory.Object, new Mock<IThemeService>().Object, new Mock<IFeedStatusMonitor>().Object, new Mock<IAlertNotifier>().Object);
 
         Assert.Equal("Last sync: never", viewModel.LastSyncText);
     }

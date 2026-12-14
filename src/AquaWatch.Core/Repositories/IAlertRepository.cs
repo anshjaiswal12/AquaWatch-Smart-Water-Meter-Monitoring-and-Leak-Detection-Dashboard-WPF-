@@ -18,4 +18,12 @@ public interface IAlertRepository : IRepository<Alert>
     /// The anomaly service uses this for duplicate suppression (cool-down).
     /// </summary>
     Task<bool> ExistsUnacknowledgedSinceAsync(int meterId, AlertType type, DateTime sinceUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>Marks one alert as acknowledged. Returns false when it does not exist or is already acknowledged.</summary>
+    Task<bool> AcknowledgeAsync(int alertId, DateTime atUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Acknowledges every unacknowledged alert that matches <paramref name="filter"/>, in one UPDATE. Returns how many changed.
+    /// </summary>
+    Task<int> AcknowledgeMatchingAsync(AlertFilter filter, DateTime atUtc, CancellationToken cancellationToken = default);
 }

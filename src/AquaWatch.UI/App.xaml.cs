@@ -40,6 +40,9 @@ public partial class App : Application
                 return;
             }
 
+            // Resolve the alert notifier before the first sync, so alerts from that sync are counted and shown.
+            _host.Services.GetRequiredService<Services.IAlertNotifier>();
+
             await _host.StartAsync();
 
             // Restore the saved theme before any window is shown, so the first frame already uses it.

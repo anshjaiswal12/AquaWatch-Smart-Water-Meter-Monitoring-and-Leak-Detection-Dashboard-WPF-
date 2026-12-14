@@ -280,3 +280,82 @@ public sealed class Step8DataTests : IDisposable
         Assert.Equal(0, summary.ReadingCount);
     }
 }
+
+public sealed class AlertWriteTests : IDisposable
+{
+    private static readonly DateTime At = new(2026, 1, 11, 2, 0, 0, DateTimeKind.Utc);
+
+    private readonly SqliteDataFixture _db = new();
+
+    public void Dispose() => _db.Dispose();
+
+    private async Task<int> AddAlertAsync(AlertSeverity severity, AlertType type = AlertType.UsageSpike, int meterId = 1)
+    {
+        var alert = await _db.Alerts.AddAsync(new Alert
+        {
+            MeterId = meterId,
+            Type = type,
+            Severity = severity,
+            Message = "test",
+            DetectedAtUtc = At,
+        });
+        return alert.Id;
+    }
+
+    [Fact]
+    public async Task AcknowledgeOne_SetsTheFlagAndTimestamp_ThenRefusesToRepeat()
+    {
+        var id = await AddAlertAsync(AlertSeverity.High);
+
+        var first = await _db.Alerts.AcknowledgeAsync(id, At.AddMinutes(5));
+        var second = await _db.Alerts.AcknowledgeAsync(id, At.AddMinutes(9));
+
+        Assert.True(first);
+        Assert.False(second);
+        var stored = (await _db.Alerts.GetFilteredAsync(new AlertFilter())).Single(a => a.Id == id);
+        Assert.True(stored.IsAcknowledged);
+        Assert.Equal(At.AddMinutes(5), stored.AcknowledgedAtUtc);
+    }
+
+    [Fact]
+    public async Task AcknowledgeMatching_OnlyTouchesRowsThatMatchTheFilter()
+    {
+        await AddAlertAsync(AlertSeverity.Critical);
+        await AddAlertAsync(AlertSeverity.Critical);
+        await AddAlertAsync(AlertSeverity.Low);
+
+        var changed = await _db.Alerts.AcknowledgeMatchingAsync(new AlertFilter(Severity: AlertSeverity.Critical), At);
+
+        Assert.Equal(2, changed);
+        Assert.Single(await _db.Alerts.GetUnacknowledgedAsync());
+    }
+
+    [Fact]
+    public async Task AcknowledgeMatching_ByZone_UsesTheMetersZone()
+    {
+        // Meter 1 is in zone 1 (seeded). Create one alert on meter 1 and one on a meter in another zone.
+        var meters = await _db.Meters.GetAllAsync();
+        var otherZoneMeter = meters.First(m => m.ZoneId != meters.First().ZoneId);
+        await AddAlertAsync(AlertSeverity.High, meterId: meters.First().Id);
+        await AddAlertAsync(AlertSeverity.High, meterId: otherZoneMeter.Id);
+
+        var changed = await _db.Alerts.AcknowledgeMatchingAsync(new AlertFilter(ZoneId: meters.First().ZoneId), At);
+
+        Assert.Equal(1, changed);
+        Assert.Single(await _db.Alerts.GetUnacknowledgedAsync());
+    }
+
+    [Fact]
+    public async Task FilterByState_ReturnsOpenOrAcknowledgedAlerts()
+    {
+        var open = await AddAlertAsync(AlertSeverity.Medium);
+        var done = await AddAlertAsync(AlertSeverity.Medium);
+        await _db.Alerts.AcknowledgeAsync(done, At);
+
+        var openOnes = await _db.Alerts.GetFilteredAsync(new AlertFilter(IsAcknowledged: false));
+        var doneOnes = await _db.Alerts.GetFilteredAsync(new AlertFilter(IsAcknowledged: true));
+
+        Assert.Equal([open], openOnes.Select(a => a.Id).ToArray());
+        Assert.Equal([done], doneOnes.Select(a => a.Id).ToArray());
+    }
+}

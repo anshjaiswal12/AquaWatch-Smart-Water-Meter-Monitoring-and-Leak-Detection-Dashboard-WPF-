@@ -21,17 +21,19 @@ public sealed partial class MetersViewModel : BaseViewModel, IActivatable
     private readonly IZoneRepository _zones;
     private readonly IDialogService _dialogs;
     private readonly IMeterEditorService _editor;
+    private readonly IMeterSelection _selection;
 
     private List<Meter> _allMeters = [];
     private IReadOnlyList<Zone> _zoneList = [];
 
     /// <summary>Creates the screen. Nothing is loaded until <see cref="ActivateAsync"/> runs.</summary>
-    public MetersViewModel(IMeterRepository meters, IZoneRepository zones, IDialogService dialogs, IMeterEditorService editor)
+    public MetersViewModel(IMeterRepository meters, IZoneRepository zones, IDialogService dialogs, IMeterEditorService editor, IMeterSelection selection)
     {
         _meters = meters;
         _zones = zones;
         _dialogs = dialogs;
         _editor = editor;
+        _selection = selection;
 
         StatusOptions.Add(new FilterOption<MeterStatus>(null, "All statuses"));
         foreach (var status in Enum.GetValues<MeterStatus>())
@@ -163,10 +165,20 @@ public sealed partial class MetersViewModel : BaseViewModel, IActivatable
             }
 
             _allMeters = (await _meters.GetAllAsync(cancellationToken)).ToList();
+            // A request from another screen (Alerts → Go to meter) wins: clear the filters so the meter is visible, then select it.
+            var requested = _selection.TakeRequest();
+            if (requested is not null)
+            {
+                SearchText = null;
+                SelectedStatusOption = StatusOptions[0];
+                SelectedZoneOption = ZoneOptions.FirstOrDefault();
+            }
+
             ApplyFilter();
 
             // Keep the same meter selected after a reload, using the fresh copy from the database.
-            SelectedMeter = previousId is { } id ? Meters.FirstOrDefault(m => m.Id == id) : null;
+            var toSelect = requested ?? previousId;
+            SelectedMeter = toSelect is { } id ? Meters.FirstOrDefault(m => m.Id == id) : null;
         }
         catch (OperationCanceledException)
         {
