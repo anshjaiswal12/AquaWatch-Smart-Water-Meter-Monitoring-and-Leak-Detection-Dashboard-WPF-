@@ -25,7 +25,7 @@ public sealed class MainViewModelTests
     {
         var (factory, dashboard, _) = Factory();
 
-        var viewModel = new MainViewModel(new NavigationService(), factory.Object);
+        var viewModel = new MainViewModel(new NavigationService(), factory.Object, new Mock<IThemeService>().Object);
 
         Assert.Same(dashboard, viewModel.CurrentViewModel);
     }
@@ -34,7 +34,7 @@ public sealed class MainViewModelTests
     public void NavigateCommand_ShowsTheRequestedScreen()
     {
         var (factory, _, meters) = Factory();
-        var viewModel = new MainViewModel(new NavigationService(), factory.Object);
+        var viewModel = new MainViewModel(new NavigationService(), factory.Object, new Mock<IThemeService>().Object);
 
         viewModel.NavigateCommand.Execute(AppView.Meters);
 
@@ -60,7 +60,7 @@ public sealed class MainViewModelTests
     public void LastSyncText_BeforeAnySync_SaysNever()
     {
         var (factory, _, _) = Factory();
-        var viewModel = new MainViewModel(new NavigationService(), factory.Object);
+        var viewModel = new MainViewModel(new NavigationService(), factory.Object, new Mock<IThemeService>().Object);
 
         Assert.Equal("Last sync: never", viewModel.LastSyncText);
     }
