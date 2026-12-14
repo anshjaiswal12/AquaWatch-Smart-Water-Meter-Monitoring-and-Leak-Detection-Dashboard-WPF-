@@ -1,0 +1,155 @@
+using AquaWatch.Core.Contracts;
+using AquaWatch.Core.Enums;
+using AquaWatch.Core.Models;
+using AquaWatch.Core.Simulation;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Xunit;
+
+namespace AquaWatch.Tests.Data;
+
+public sealed class DataLayerTests : IDisposable
+{
+    private readonly SqliteDataFixture _db = new();
+
+    [Fact]
+    public async Task SeededDatabase_ContainsEveryZoneAndMeterFromTheFleet()
+    {
+        var zones = await _db.Zones.GetAllAsync();
+        var meters = await _db.Meters.GetAllAsync();
+
+        Assert.Equal(SimulatedFleet.ZoneNames.Count, zones.Count);
+        Assert.Equal(SimulatedFleet.Meters.Count, meters.Count);
+        Assert.All(SimulatedFleet.Meters, seed => Assert.Contains(meters, m => m.SerialNumber == seed.SerialNumber));
+    }
+
+    [Fact]
+    public async Task AddMeter_DuplicateSerialNumber_ThrowsDbUpdateException()
+    {
+        var duplicate = new Meter
+        {
+            SerialNumber = "AQ-1001",
+            CustomerName = "Duplicate",
+            Address = "1 Nowhere",
+            ZoneId = 1,
+            InstalledOn = new DateOnly(2026, 1, 1),
+        };
+
+        await Assert.ThrowsAsync<DbUpdateException>(() => _db.Meters.AddAsync(duplicate));
+    }
+
+    [Fact]
+    public async Task DeleteMeter_CascadesToItsReadingsAndAlerts()
+    {
+        var meter = (await _db.Meters.GetAllAsync()).First();
+        var at = new DateTime(2026, 1, 10, 2, 0, 0, DateTimeKind.Utc);
+        await _db.Readings.AddRangeAsync([new Reading { MeterId = meter.Id, TimestampUtc = at, VolumeLitres = 1, FlowRateLitresPerMinute = 0.5 }]);
+        await _db.Alerts.AddAsync(new Alert
+        {
+            MeterId = meter.Id,
+            Type = AlertType.NightTimeContinuousFlow,
+            Severity = AlertSeverity.High,
+            Message = "test",
+            DetectedAtUtc = at,
+        });
+
+        var deleted = await _db.Meters.DeleteAsync(meter.Id);
+
+        Assert.True(deleted);
+        Assert.Empty(await _db.Readings.GetByMeterInRangeAsync(meter.Id, at.AddDays(-1), at.AddDays(1)));
+        Assert.Empty(await _db.Alerts.GetFilteredAsync(new AlertFilter()));
+    }
+
+    [Fact]
+    public async Task DeleteZone_WithMeters_IsRestrictedByForeignKey()
+    {
+        var zone = (await _db.Zones.GetAllAsync()).First();
+
+        await Assert.ThrowsAsync<SqliteException>(() => _db.Zones.DeleteAsync(zone.Id));
+    }
+
+    [Fact]
+    public async Task GetUsageByZone_HourBucket_SumsVolumePerZoneAndHour()
+    {
+        var zone1Meters = await _db.Meters.GetByZoneAsync(1);
+        var first = zone1Meters[0].Id;
+        var second = zone1Meters[1].Id;
+        await _db.Readings.AddRangeAsync(
+        [
+            Reading(first, 2026, 1, 10, 10, 0, 5),
+            Reading(second, 2026, 1, 10, 10, 15, 7),
+            Reading(first, 2026, 1, 10, 11, 0, 3),
+        ]);
+
+        var points = await _db.Readings.GetUsageByZoneAsync(
+            new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc),
+            new DateTime(2026, 1, 11, 0, 0, 0, DateTimeKind.Utc),
+            UsageBucket.Hour);
+
+        Assert.Equal(2, points.Count);
+        Assert.Equal(new DateTime(2026, 1, 10, 10, 0, 0, DateTimeKind.Utc), points[0].BucketStartUtc);
+        Assert.Equal(12, points[0].VolumeLitres, precision: 6);
+        Assert.Equal(3, points[1].VolumeLitres, precision: 6);
+        Assert.Equal(zone1Meters[0].Zone!.Name, points[0].ZoneName);
+    }
+
+    [Fact]
+    public async Task GetUsageByZone_DayBucket_SumsWholeDay()
+    {
+        var meter = (await _db.Meters.GetByZoneAsync(1))[0].Id;
+        await _db.Readings.AddRangeAsync(
+        [
+            Reading(meter, 2026, 1, 10, 10, 0, 5),
+            Reading(meter, 2026, 1, 10, 23, 0, 4),
+        ]);
+
+        var points = await _db.Readings.GetUsageByZoneAsync(
+            new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc),
+            new DateTime(2026, 1, 11, 0, 0, 0, DateTimeKind.Utc),
+            UsageBucket.Day);
+
+        var single = Assert.Single(points);
+        Assert.Equal(new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc), single.BucketStartUtc);
+        Assert.Equal(9, single.VolumeLitres, precision: 6);
+    }
+
+    [Fact]
+    public async Task GetLatestPerMeter_ReturnsOnlyTheNewestReadingForEachMeter()
+    {
+        var meter = (await _db.Meters.GetByZoneAsync(1))[0].Id;
+        await _db.Readings.AddRangeAsync(
+        [
+            Reading(meter, 2026, 1, 10, 8, 0, 1),
+            Reading(meter, 2026, 1, 10, 9, 0, 2),
+        ]);
+
+        var latest = await _db.Readings.GetLatestPerMeterAsync();
+
+        var reading = Assert.Single(latest, r => r.MeterId == meter);
+        Assert.Equal(new DateTime(2026, 1, 10, 9, 0, 0, DateTimeKind.Utc), reading.TimestampUtc);
+    }
+
+    [Fact]
+    public async Task GetFilteredAlerts_BySeverity_ReturnsOnlyMatchingAlerts()
+    {
+        var meter = (await _db.Meters.GetByZoneAsync(1))[0].Id;
+        var at = new DateTime(2026, 1, 10, 3, 0, 0, DateTimeKind.Utc);
+        await _db.Alerts.AddAsync(new Alert { MeterId = meter, Type = AlertType.UsageSpike, Severity = AlertSeverity.Low, Message = "low", DetectedAtUtc = at });
+        await _db.Alerts.AddAsync(new Alert { MeterId = meter, Type = AlertType.UsageSpike, Severity = AlertSeverity.High, Message = "high", DetectedAtUtc = at });
+
+        var high = await _db.Alerts.GetFilteredAsync(new AlertFilter(Severity: AlertSeverity.High));
+
+        var alert = Assert.Single(high);
+        Assert.Equal("high", alert.Message);
+    }
+
+    private static Reading Reading(int meterId, int year, int month, int day, int hour, int minute, double volume) => new()
+    {
+        MeterId = meterId,
+        TimestampUtc = new DateTime(year, month, day, hour, minute, 0, DateTimeKind.Utc),
+        VolumeLitres = volume,
+        FlowRateLitresPerMinute = 1.0,
+    };
+
+    public void Dispose() => _db.Dispose();
+}
