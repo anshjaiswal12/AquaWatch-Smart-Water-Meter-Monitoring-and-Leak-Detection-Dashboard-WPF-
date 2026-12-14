@@ -1,0 +1,36 @@
+## .NET / Visual Studio build output and user-specific files
+bin/
+obj/
+out/
+[Ss]tatic[Ww]eb[Aa]ssets/
+TestResults/
+coverage/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.idea/
+*.swp
+*.DotSettings.user
+launchSettings.json
+
+## NuGet
+*.nupkg
+*.snupkg
+.nuget/
+packages/
+
+## Secrets and local configuration (never commit)
+.env
+*.pfx
+*.p12
+secrets.json
+appsettings.Local.json
+appsettings.*.local.json
+
+## Local tooling caches
+.dotnet/
+*.log
+.DS_Store
+Thumbs.db

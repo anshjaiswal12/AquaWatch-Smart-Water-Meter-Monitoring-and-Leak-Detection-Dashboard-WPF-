@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>AquaWatch.UI</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\AquaWatch.Core\AquaWatch.Core.csproj" />
+    <ProjectReference Include="..\AquaWatch.Data\AquaWatch.Data.csproj" />
+  </ItemGroup>
+</Project>
