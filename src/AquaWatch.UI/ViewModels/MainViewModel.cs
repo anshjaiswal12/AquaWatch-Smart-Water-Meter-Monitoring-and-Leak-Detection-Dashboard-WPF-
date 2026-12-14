@@ -60,6 +60,13 @@ public sealed partial class MainViewModel : BaseViewModel
     private void ShowView(AppView view)
     {
         SelectedView = view;
-        CurrentViewModel = _viewModels.Create(view);
+        var viewModel = _viewModels.Create(view);
+        CurrentViewModel = viewModel;
+
+        // Screens that load data are refreshed each time they are shown. The load runs in the background; errors are shown on the screen.
+        if (viewModel is IActivatable activatable)
+        {
+            _ = activatable.ActivateAsync();
+        }
     }
 }

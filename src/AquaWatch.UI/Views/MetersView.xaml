@@ -1,5 +1,113 @@
 <UserControl x:Class="AquaWatch.UI.Views.MetersView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <TextBlock Text="Meters: built in Step 7." FontSize="18" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="clr-namespace:AquaWatch.Core.Enums;assembly=AquaWatch.Core"
+             xmlns:conv="clr-namespace:AquaWatch.UI.Converters">
+    <UserControl.Resources>
+        <conv:MeterStatusToBrushConverter x:Key="StatusToBrush"/>
+        <conv:NullToVisibilityConverter x:Key="NullToVisibility"/>
+        <conv:BoolToVisibilityConverter x:Key="BoolToVisibility"/>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0">
+            <TextBlock Style="{StaticResource PageTitle}" Text="Meters"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Refresh" Command="{Binding RefreshCommand}" Margin="0,0,8,0"/>
+                <Button Content="Add meter" Style="{StaticResource PrimaryButton}" Command="{Binding AddCommand}"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- Filters -->
+        <WrapPanel Grid.Row="1" Margin="0,0,0,12">
+            <TextBox Width="260" Margin="0,0,8,0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                     ToolTip="Search by serial number, customer or address"/>
+            <ComboBox Width="170" Margin="0,0,8,0" ItemsSource="{Binding StatusOptions}"
+                      SelectedItem="{Binding SelectedStatusOption}" DisplayMemberPath="Label"/>
+            <ComboBox Width="170" Margin="0,0,8,0" ItemsSource="{Binding ZoneOptions}"
+                      SelectedItem="{Binding SelectedZoneOption}" DisplayMemberPath="Label"/>
+        </WrapPanel>
+
+        <!-- Grid and details -->
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="290"/>
+            </Grid.ColumnDefinitions>
+
+            <DataGrid Grid.Column="0" ItemsSource="{Binding Meters}" SelectedItem="{Binding SelectedMeter}" Margin="0,0,12,0">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Serial" Binding="{Binding SerialNumber}" Width="90"/>
+                    <DataGridTextColumn Header="Customer" Binding="{Binding CustomerName}" Width="*"/>
+                    <DataGridTextColumn Header="Zone" Binding="{Binding Zone.Name}" Width="110"/>
+                    <DataGridTemplateColumn Header="Status" Width="130">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock FontWeight="SemiBold" Text="{Binding Status}"
+                                           Foreground="{Binding Status, Converter={StaticResource StatusToBrush}}"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <Border Grid.Column="1" Background="{DynamicResource Brush.SurfaceAlt}" BorderBrush="{DynamicResource Brush.Border}"
+                    BorderThickness="1" CornerRadius="{StaticResource Radius.Card}" Padding="{StaticResource Spacing.M}">
+                <Grid>
+                    <TextBlock Style="{StaticResource Caption}" TextWrapping="Wrap" VerticalAlignment="Top"
+                               Text="Select a meter to see its details."
+                               Visibility="{Binding SelectedMeter, Converter={StaticResource NullToVisibility}, ConverterParameter=Invert}"/>
+
+                    <StackPanel Visibility="{Binding SelectedMeter, Converter={StaticResource NullToVisibility}}">
+                        <TextBlock Text="{Binding SelectedMeter.SerialNumber}" FontSize="{StaticResource Font.Size.Title}" FontWeight="SemiBold"/>
+                        <TextBlock Text="{Binding SelectedMeter.Status}" FontWeight="SemiBold" Margin="0,2,0,12"
+                                   Foreground="{Binding SelectedMeter.Status, Converter={StaticResource StatusToBrush}}"/>
+
+                        <TextBlock Style="{StaticResource Caption}" Text="Customer"/>
+                        <TextBlock Text="{Binding SelectedMeter.CustomerName}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+                        <TextBlock Style="{StaticResource Caption}" Text="Address"/>
+                        <TextBlock Text="{Binding SelectedMeter.Address}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+                        <TextBlock Style="{StaticResource Caption}" Text="Zone"/>
+                        <TextBlock Text="{Binding SelectedMeter.Zone.Name}" Margin="0,0,0,8"/>
+
+                        <TextBlock Style="{StaticResource Caption}" Text="Installed on"/>
+                        <TextBlock Text="{Binding SelectedMeter.InstalledOn}" Margin="0,0,0,8"/>
+
+                        <TextBlock Style="{StaticResource Caption}" Text="Last reading"/>
+                        <TextBlock Text="{Binding SelectedMeter.LastReadingAt, TargetNullValue=never, StringFormat='{}{0:yyyy-MM-dd HH:mm} UTC'}" Margin="0,0,0,12"/>
+
+                        <Button Content="Edit" Command="{Binding EditCommand}" Margin="0,0,0,12"/>
+
+                        <TextBlock Style="{StaticResource Caption}" Text="Set status"/>
+                        <WrapPanel Margin="0,4,0,12">
+                            <Button Content="Active" Margin="0,0,6,6" Command="{Binding SetStatusCommand}" CommandParameter="{x:Static core:MeterStatus.Active}"/>
+                            <Button Content="Inactive" Margin="0,0,6,6" Command="{Binding SetStatusCommand}" CommandParameter="{x:Static core:MeterStatus.Inactive}"/>
+                            <Button Content="Faulty" Margin="0,0,6,6" Command="{Binding SetStatusCommand}" CommandParameter="{x:Static core:MeterStatus.Faulty}"/>
+                            <Button Content="Maintenance" Margin="0,0,6,6" Command="{Binding SetStatusCommand}" CommandParameter="{x:Static core:MeterStatus.UnderMaintenance}"/>
+                        </WrapPanel>
+
+                        <Button Content="Delete meter" Command="{Binding DeleteCommand}"
+                                Foreground="{DynamicResource Brush.Danger}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Status line -->
+        <StackPanel Grid.Row="3" Margin="0,10,0,0">
+            <ProgressBar IsIndeterminate="True" Height="3" Margin="0,0,0,6"
+                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}"/>
+            <TextBlock Foreground="{DynamicResource Brush.Danger}" TextWrapping="Wrap" Text="{Binding ErrorMessage}"/>
+        </StackPanel>
+    </Grid>
 </UserControl>

@@ -1,4 +1,6 @@
 using AquaWatch.Core.Enums;
+using AquaWatch.Core.Repositories;
+using AquaWatch.Core.Services;
 using AquaWatch.UI.Navigation;
 using AquaWatch.UI.Services;
 using AquaWatch.UI.ViewModels;
@@ -13,7 +15,11 @@ public sealed class MainViewModelTests
     private static (Mock<IViewModelFactory> Factory, DashboardViewModel Dashboard, MetersViewModel Meters) Factory()
     {
         var dashboard = new DashboardViewModel();
-        var meters = new MetersViewModel();
+        var meters = new MetersViewModel(
+            new Mock<IMeterRepository>().Object,
+            new Mock<IZoneRepository>().Object,
+            new Mock<IDialogService>().Object,
+            new Mock<IMeterEditorService>().Object);
         var factory = new Mock<IViewModelFactory>();
         factory.Setup(f => f.Create(AppView.Dashboard)).Returns(dashboard);
         factory.Setup(f => f.Create(AppView.Meters)).Returns(meters);

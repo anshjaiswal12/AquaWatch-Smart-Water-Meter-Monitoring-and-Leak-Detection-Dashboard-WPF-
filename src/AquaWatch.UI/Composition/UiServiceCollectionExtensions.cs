@@ -42,6 +42,7 @@ public static class UiServiceCollectionExtensions
 
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IDialogService, WpfDialogService>();
+        services.AddSingleton<IMeterEditorService, WpfMeterEditorService>();
         services.AddSingleton<IThemeSettingsStore>(_ => new ThemeSettingsStore(
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AquaWatch", "settings.json")));
         services.AddSingleton<IThemeService, ThemeService>();
