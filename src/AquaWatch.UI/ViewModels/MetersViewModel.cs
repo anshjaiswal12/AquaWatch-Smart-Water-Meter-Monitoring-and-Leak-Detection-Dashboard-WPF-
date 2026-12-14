@@ -132,16 +132,11 @@ public sealed partial class MetersViewModel : BaseViewModel, IActivatable
 
         await RunWriteAsync(async () =>
         {
-            // Re-read the row first so a concurrent change to another field (such as LastReadingAt) is not overwritten with stale data.
-            var fresh = await _meters.GetByIdAsync(selected.Id, CancellationToken.None);
-            if (fresh is null)
+            // A targeted UPDATE: no other field of the row is rewritten, so a concurrent change (such as LastReadingAt) survives.
+            if (!await _meters.SetStatusAsync(selected.Id, status, CancellationToken.None))
             {
                 throw new InvalidOperationException("That meter no longer exists.");
             }
-
-            fresh.Zone = null;
-            fresh.Status = status;
-            await _meters.UpdateAsync(fresh, CancellationToken.None);
         }, "Could not change the status");
     }
 

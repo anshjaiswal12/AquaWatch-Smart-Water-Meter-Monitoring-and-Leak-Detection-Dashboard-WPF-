@@ -23,4 +23,6 @@ public interface IReadingRepository : IRepository<Reading>
     /// <param name="toUtc">End of the range, exclusive.</param>
     /// <param name="bucket">Hour or day grouping.</param>
     Task<IReadOnlyList<ZoneUsagePoint>> GetUsageByZoneAsync(DateTime fromUtc, DateTime toUtc, UsageBucket bucket, CancellationToken cancellationToken = default);
+    /// <summary>Headline totals for a range: total volume, distinct meters and readings. Computed in SQL.</summary>
+    Task<UsageSummaryDto> GetSummaryAsync(DateTime fromUtc, DateTime toUtc, CancellationToken cancellationToken = default);
 }

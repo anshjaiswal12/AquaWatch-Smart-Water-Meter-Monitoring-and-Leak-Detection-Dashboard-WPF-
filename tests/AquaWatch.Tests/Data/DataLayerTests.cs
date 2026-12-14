@@ -212,3 +212,71 @@ public sealed class MeterWriteTests : IDisposable
         Assert.True(added.Id > 0);
     }
 }
+
+public sealed class Step8DataTests : IDisposable
+{
+    private readonly SqliteDataFixture _db = new();
+
+    public void Dispose() => _db.Dispose();
+
+    [Fact]
+    public async Task SetStatus_UpdatesOnlyTheStatusColumn()
+    {
+        var before = await _db.Meters.GetByIdAsync(1);
+        var updated = await _db.Meters.SetStatusAsync(1, MeterStatus.Faulty);
+
+        var after = await _db.Meters.GetByIdAsync(1);
+        Assert.True(updated);
+        Assert.Equal(MeterStatus.Faulty, after!.Status);
+        Assert.Equal(before!.SerialNumber, after.SerialNumber);
+        Assert.Equal(before.CustomerName, after.CustomerName);
+    }
+
+    [Fact]
+    public async Task SetStatus_UnknownMeter_ReturnsFalse() =>
+        Assert.False(await _db.Meters.SetStatusAsync(999_999, MeterStatus.Faulty));
+
+    [Fact]
+    public async Task SetLastReading_NeverMovesBackwards()
+    {
+        var newer = new DateTime(2026, 1, 11, 2, 0, 0, DateTimeKind.Utc);
+        var older = new DateTime(2026, 1, 11, 1, 0, 0, DateTimeKind.Utc);
+
+        await _db.Meters.SetLastReadingAsync(1, newer);
+        await _db.Meters.SetLastReadingAsync(1, older);
+
+        Assert.Equal(newer, (await _db.Meters.GetByIdAsync(1))!.LastReadingAt);
+    }
+
+    [Fact]
+    public async Task Summary_SumsVolumeAndCountsMetersAndReadings()
+    {
+        var from = new DateTime(2026, 1, 11, 0, 0, 0, DateTimeKind.Utc);
+        var to = from.AddHours(1);
+        await _db.Readings.AddRangeAsync(
+        [
+            new Reading { MeterId = 1, TimestampUtc = from, VolumeLitres = 10, FlowRateLitresPerMinute = 1 },
+            new Reading { MeterId = 1, TimestampUtc = from.AddMinutes(5), VolumeLitres = 5, FlowRateLitresPerMinute = 1 },
+            new Reading { MeterId = 2, TimestampUtc = from.AddMinutes(10), VolumeLitres = 7, FlowRateLitresPerMinute = 1 },
+            new Reading { MeterId = 3, TimestampUtc = to, VolumeLitres = 100, FlowRateLitresPerMinute = 1 },
+        ]);
+
+        var summary = await _db.Readings.GetSummaryAsync(from, to);
+
+        Assert.Equal(22, summary.TotalVolumeLitres, precision: 6);
+        Assert.Equal(2, summary.MeterCount);
+        Assert.Equal(3, summary.ReadingCount);
+    }
+
+    [Fact]
+    public async Task Summary_EmptyRange_IsZero()
+    {
+        var from = new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        var summary = await _db.Readings.GetSummaryAsync(from, from.AddDays(1));
+
+        Assert.Equal(0, summary.TotalVolumeLitres);
+        Assert.Equal(0, summary.MeterCount);
+        Assert.Equal(0, summary.ReadingCount);
+    }
+}

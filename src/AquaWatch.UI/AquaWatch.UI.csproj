@@ -5,6 +5,11 @@
     <UseWPF>true</UseWPF>
     <RootNamespace>AquaWatch.UI</RootNamespace>
   </PropertyGroup>
+  <!-- NU1701: LiveCharts 2 (WPF) and SkiaSharp.Views.WPF pull in OpenTK, a .NET Framework-only package used only by the OpenGL control.
+       Charts use the CPU renderer, so this warning does not describe code that runs here. Suppressed here only, not repo-wide. -->
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);NU1701</NoWarn>
+  </PropertyGroup>
   <ItemGroup>
     <None Update="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -16,7 +21,10 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="LiveChartsCore.SkiaSharpView.WPF" Version="2.0.0" />
     <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="8.10.0" />
     <PackageReference Include="Serilog.Extensions.Hosting" Version="8.0.0" />
     <PackageReference Include="Serilog.Sinks.File" Version="6.0.0" />
   </ItemGroup>

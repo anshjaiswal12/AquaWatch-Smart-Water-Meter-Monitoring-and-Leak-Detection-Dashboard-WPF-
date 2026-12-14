@@ -14,7 +14,11 @@ public sealed class MainViewModelTests
 {
     private static (Mock<IViewModelFactory> Factory, DashboardViewModel Dashboard, MetersViewModel Meters) Factory()
     {
-        var dashboard = new DashboardViewModel();
+        var dashboard = new DashboardViewModel(
+            new Mock<IReadingRepository>().Object,
+            new Mock<IAlertRepository>().Object,
+            new Mock<IFeedStatusMonitor>().Object,
+            new Mock<IThemeService>().Object);
         var meters = new MetersViewModel(
             new Mock<IMeterRepository>().Object,
             new Mock<IZoneRepository>().Object,
@@ -31,7 +35,7 @@ public sealed class MainViewModelTests
     {
         var (factory, dashboard, _) = Factory();
 
-        var viewModel = new MainViewModel(new NavigationService(), factory.Object, new Mock<IThemeService>().Object);
+        var viewModel = new MainViewModel(new NavigationService(), factory.Object, new Mock<IThemeService>().Object, new Mock<IFeedStatusMonitor>().Object);
 
         Assert.Same(dashboard, viewModel.CurrentViewModel);
     }
@@ -40,7 +44,7 @@ public sealed class MainViewModelTests
     public void NavigateCommand_ShowsTheRequestedScreen()
     {
         var (factory, _, meters) = Factory();
-        var viewModel = new MainViewModel(new NavigationService(), factory.Object, new Mock<IThemeService>().Object);
+        var viewModel = new MainViewModel(new NavigationService(), factory.Object, new Mock<IThemeService>().Object, new Mock<IFeedStatusMonitor>().Object);
 
         viewModel.NavigateCommand.Execute(AppView.Meters);
 
@@ -66,7 +70,7 @@ public sealed class MainViewModelTests
     public void LastSyncText_BeforeAnySync_SaysNever()
     {
         var (factory, _, _) = Factory();
-        var viewModel = new MainViewModel(new NavigationService(), factory.Object, new Mock<IThemeService>().Object);
+        var viewModel = new MainViewModel(new NavigationService(), factory.Object, new Mock<IThemeService>().Object, new Mock<IFeedStatusMonitor>().Object);
 
         Assert.Equal("Last sync: never", viewModel.LastSyncText);
     }

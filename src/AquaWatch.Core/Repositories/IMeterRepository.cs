@@ -19,4 +19,15 @@ public interface IMeterRepository : IRepository<Meter>
     /// so a meter does not conflict with itself.
     /// </summary>
     Task<bool> SerialNumberExistsAsync(string serialNumber, int? excludingMeterId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Sets the status of one meter without loading and rewriting the whole row, so it cannot overwrite a concurrent change to another field.
+    /// Returns false when the meter does not exist.
+    /// </summary>
+    Task<bool> SetStatusAsync(int meterId, AquaWatch.Core.Enums.MeterStatus status, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Moves <c>LastReadingAt</c> forward to <paramref name="atUtc"/>. It never moves the value backwards, so late or repeated readings are harmless.
+    /// </summary>
+    Task SetLastReadingAsync(int meterId, DateTime atUtc, CancellationToken cancellationToken = default);
 }

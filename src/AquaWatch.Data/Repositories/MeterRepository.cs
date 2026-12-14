@@ -1,3 +1,4 @@
+using AquaWatch.Core.Enums;
 using AquaWatch.Core.Models;
 using AquaWatch.Core.Repositories;
 using AquaWatch.Data.Persistence;
@@ -49,5 +50,23 @@ public sealed class MeterRepository(IDbContextFactory<AquaWatchDbContext> contex
         return await db.Meters.AnyAsync(
             m => m.SerialNumber == serialNumber && (excludingMeterId == null || m.Id != excludingMeterId),
             cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<bool> SetStatusAsync(int meterId, MeterStatus status, CancellationToken cancellationToken = default)
+    {
+        await using var db = await ContextFactory.CreateDbContextAsync(cancellationToken);
+        var updated = await db.Meters.Where(m => m.Id == meterId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(m => m.Status, status), cancellationToken);
+        return updated > 0;
+    }
+
+    /// <inheritdoc />
+    public async Task SetLastReadingAsync(int meterId, DateTime atUtc, CancellationToken cancellationToken = default)
+    {
+        await using var db = await ContextFactory.CreateDbContextAsync(cancellationToken);
+        await db.Meters
+            .Where(m => m.Id == meterId && (m.LastReadingAt == null || m.LastReadingAt < atUtc))
+            .ExecuteUpdateAsync(setters => setters.SetProperty(m => m.LastReadingAt, atUtc), cancellationToken);
     }
 }

@@ -14,6 +14,7 @@ public sealed partial class MainViewModel : BaseViewModel
     private readonly INavigationService _navigation;
     private readonly IViewModelFactory _viewModels;
     private readonly IThemeService _themes;
+    private readonly IFeedStatusMonitor _feed;
 
     [ObservableProperty]
     private BaseViewModel? _currentViewModel;
@@ -28,11 +29,20 @@ public sealed partial class MainViewModel : BaseViewModel
     private DateTime? _lastSyncUtc;
 
     /// <summary>Creates the shell and shows the starting screen.</summary>
-    public MainViewModel(INavigationService navigation, IViewModelFactory viewModels, IThemeService themes)
+    public MainViewModel(INavigationService navigation, IViewModelFactory viewModels, IThemeService themes, IFeedStatusMonitor feed)
     {
         _navigation = navigation;
         _viewModels = viewModels;
         _themes = themes;
+        _feed = feed;
+
+        ConnectionState = feed.State;
+        LastSyncUtc = feed.LastSyncUtc;
+        feed.Changed += (_, _) =>
+        {
+            ConnectionState = _feed.State;
+            LastSyncUtc = _feed.LastSyncUtc;
+        };
         _navigation.Navigated += OnNavigated;
         _themes.ThemeChanged += (_, _) => OnPropertyChanged(nameof(ThemeButtonText));
         ShowView(_navigation.CurrentView);
